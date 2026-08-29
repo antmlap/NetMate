@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>NetMate — play locally</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet"
+    href="https://unpkg.com/@chrisoakman/chessboardjs@1.0.0/dist/chessboard-1.0.0.min.css" />
+  <style>
+    :root {
+      --ink: #1a1714;
+      --paper: #e8e0d4;
+      --panel: #f3ebe0;
+      --line: #c4b8a8;
+      --accent: #2f5d50;
+      --accent-2: #b33b2c;
+      --muted: #6b6358;
+      --light: #f0d9b5;
+      --dark: #b58863;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "IBM Plex Sans", system-ui, sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(1200px 600px at 10% -10%, #dfe8e2 0%, transparent 55%),
+        radial-gradient(900px 500px at 100% 0%, #e7d5c8 0%, transparent 50%),
+        linear-gradient(165deg, #f6f1ea 0%, #e4dcd0 100%);
+    }
+    .wrap {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 2rem 1.25rem 3rem;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 0.75rem 1.5rem;
+      margin-bottom: 1.75rem;
+    }
+    .brand {
+      font-family: Fraunces, Georgia, serif;
+      font-weight: 700;
+      font-size: clamp(2.4rem, 6vw, 3.4rem);
+      letter-spacing: -0.03em;
+      line-height: 1;
+      margin: 0;
+    }
+    .tag {
+      color: var(--muted);
+      font-size: 0.95rem;
+      max-width: 22rem;
+      margin: 0.35rem 0 0;
+    }
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(280px, 520px) minmax(220px, 1fr);
+      gap: 1.75rem;
+      align-items: start;
+    }
+    @media (max-width: 800px) {
+      .layout { grid-template-columns: 1fr; }
+    }
+    #board {
+      width: 100%;
+      max-width: 520px;
+      border: 1px solid var(--line);
+      box-shadow: 0 18px 40px rgba(40, 30, 20, 0.12);
+    }
+    .side {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      padding: 1rem 1.1rem;
+    }
+    .panel h2 {
+      font-family: Fraunces, Georgia, serif;
+      font-size: 1.15rem;
+      margin: 0 0 0.75rem;
+      font-weight: 700;
+    }
+    .status {
+      font-size: 1.05rem;
+      font-weight: 500;
+      min-height: 1.4em;
+    }
+    .status.warn { color: var(--accent-2); }
+    .meta {
+      color: var(--muted);
+      font-size: 0.85rem;
+      margin-top: 0.35rem;
+    }
+    label {
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin-bottom: 0.75rem;
+    }
+    select, input[type="range"] {
+      font: inherit;
+      text-transform: none;
+      letter-spacing: 0;
+      color: var(--ink);
+    }
+    select {
+      padding: 0.45rem 0.5rem;
+      border: 1px solid var(--line);
+      background: #fffaf3;
+    }
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+    button {
+      font-family: inherit;
+      font-weight: 600;
+      font-size: 0.9rem;
+      border: 1px solid var(--ink);
+      background: var(--ink);
+      color: var(--paper);
+      padding: 0.55rem 0.9rem;
+      cursor: pointer;
+    }
+    button.secondary {
+      background: transparent;
+      color: var(--ink);
+    }
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    button:hover:not(:disabled) {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #f4f7f5;
+    }
+    button.secondary:hover:not(:disabled) {
+      background: var(--accent);
+      color: #f4f7f5;
+    }
+    .moves {
+      font-family: "IBM Plex Sans", monospace;
+      font-size: 0.85rem;
+      line-height: 1.55;
+      max-height: 220px;
+      overflow: auto;
+      color: var(--ink);
+      white-space: pre-wrap;
+    }
+    footer {
+      margin-top: 2rem;
+      color: var(--muted);
+      font-size: 0.8rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1 class="brand">NetMate</h1>
+        <p class="tag">Play the local UCI engine in your browser. Moves are sent to <code>./netmate</code> on this machine.</p>
+      </div>
+    </header>
+
+    <div class="layout">
+      <div id="board"></div>
+      <div class="side">
+        <div class="panel">
+          <h2>Game</h2>
+          <p class="status" id="status">Your move.</p>
+          <p class="meta" id="meta"></p>
+          <div class="row" style="margin-top: 1rem;">
+            <button type="button" id="btnNew">New game</button>
+            <button type="button" class="secondary" id="btnFlip">Flip board</button>
+          </div>
+        </div>
+        <div class="panel">
+          <h2>Settings</h2>
+          <label>
+            You play
+            <select id="color">
+              <option value="white" selected>White</option>
+              <option value="black">Black</option>
+            </select>
+          </label>
+          <label>
+            NetMate think time: <span id="mtLabel">500</span> ms
+            <input id="movetime" type="range" min="200" max="3000" step="100" value="500" />
+          </label>
+        </div>
+        <div class="panel">
+          <h2>Moves</h2>
+          <div class="moves" id="moves">—</div>
+        </div>
+      </div>
+    </div>
+    <footer>localhost only · engine process stays on your machine · MIT NetMate</footer>
+  </div>
+
+  <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+  <script src="https://unpkg.com/@chrisoakman/chessboardjs@1.0.0/dist/chessboard-1.0.0.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
+  <script>
+    const pieceTheme =
+      "https://chessboardjs.com/img/chesspieces/wikipedia/{piece}.png";
+
+    let game = new Chess();
+    let board = null;
+    let busy = false;
+    let humanWhite = true;
+
+    const $status = document.getElementById("status");
+    const $meta = document.getElementById("meta");
+    const $moves = document.getElementById("moves");
+    const $mt = document.getElementById("movetime");
+    const $mtLabel = document.getElementById("mtLabel");
+
+    $mt.addEventListener("input", () => {
+      $mtLabel.textContent = $mt.value;
+    });
+
+    function orientation() {
+      return humanWhite ? "white" : "black";
+    }
+
+    function applyState(st) {
+      game = new Chess(st.fen);
+      board.position(st.fen, false);
+      board.orientation(st.humanWhite ? "white" : "black");
+      humanWhite = st.humanWhite;
+
+      const hist = st.sanHistory || [];
+      let line = "";
+      for (let i = 0; i < hist.length; i++) {
+        if (i % 2 === 0) line += `${Math.floor(i / 2) + 1}. `;
+        line += hist[i] + " ";
+      }
+      $moves.textContent = line.trim() || "—";
+
+      if (st.over) {
+        $status.textContent = `Game over · ${st.result}`;
+        $status.classList.add("warn");
+      } else {
+        $status.classList.remove("warn");
+        const myTurn =
+          (st.turn === "w" && st.humanWhite) || (st.turn === "b" && !st.humanWhite);
+        $status.textContent = myTurn
+          ? st.check
+            ? "Check — your move."
+            : "Your move."
+          : "NetMate is thinking…";
+      }
+      $meta.textContent = st.last
+        ? `${st.last} · ${st.movetimeMs} ms/move`
+        : `${st.movetimeMs} ms/move`;
+    }
+
+    function onDragStart(source, piece) {
+      if (busy || game.game_over()) return false;
+      const whiteTurn = game.turn() === "w";
+      if (humanWhite !== whiteTurn) return false;
+      if (humanWhite && piece.search(/^b/) !== -1) return false;
+      if (!humanWhite && piece.search(/^w/) !== -1) return false;
+      return true;
+    }
+
+    function onDrop(source, target) {
+      const tryMove = { from: source, to: target, promotion: "q" };
+      const move = game.move(tryMove);
+      if (move === null) return "snapback";
+      const uci = move.from + move.to + (move.promotion || "");
+      busy = true;
+      $status.textContent = "NetMate is thinking…";
+      fetch("/api/move", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ uci }),
+      })
+        .then((r) => r.json())
+        .then((st) => {
+          if (st.error) {
+            $status.textContent = st.error;
+            $status.classList.add("warn");
+            return fetch("/api/state").then((x) => x.json()).then(applyState);
+          }
+          applyState(st);
+        })
+        .finally(() => {
+          busy = false;
+        });
+    }
+
+    function onSnapEnd() {
+      board.position(game.fen());
+    }
+
+    board = Chessboard("board", {
+      draggable: true,
+      position: "start",
+      pieceTheme,
+      onDragStart,
+      onDrop,
+      onSnapEnd,
+    });
+
+    function newGame() {
+      busy = true;
+      humanWhite = document.getElementById("color").value === "white";
+      fetch("/api/new", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          humanWhite,
+          movetimeMs: Number($mt.value),
+        }),
+      })
+        .then((r) => r.json())
+        .then(applyState)
+        .finally(() => {
+          busy = false;
+        });
+    }
+
+    document.getElementById("btnNew").addEventListener("click", newGame);
+    document.getElementById("btnFlip").addEventListener("click", () => {
+      board.flip();
+    });
+
+    fetch("/api/state")
+      .then((r) => r.json())
+      .then(applyState);
+  </script>
+</body>
+</html>

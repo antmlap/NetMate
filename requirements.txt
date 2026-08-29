@@ -1,0 +1,6 @@
+# Optional: localhost play UI (`make web`) and diagnostic scripts
+flask>=3.0
+chess>=1.10
+
+# Optional: NNUE training / fine-tune experiments under tools/
+# torch

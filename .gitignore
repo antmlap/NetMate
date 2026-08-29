@@ -1,0 +1,29 @@
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# Editor / OS
+.DS_Store
+.idea/
+.vscode/
+*.swp
+*~
+
+# Build products
+netmate
+ce
+ce_o0
+perft_stub
+*.o
+*.a
+*.dSYM/
+
+# Local / experimental artifacts
+tests/_blunder_raw.json
+nets/ce-trained.bin
+nets/ce-finetuned.bin
+*.log
