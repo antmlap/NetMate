@@ -3,11 +3,11 @@
 #include "book.hpp"
 #include "eval.hpp"
 #include "movegen.hpp"
+#include "uci_output.hpp"
 
 #include <algorithm>
 #include <chrono>
 #include <cmath>
-#include <iostream>
 #include <sstream>
 
 namespace ce {
@@ -941,7 +941,7 @@ Move Search::think(Position& pos, const SearchLimits& limits) {
             info_.depth = 0;
             info_.score = 15;
             info_.pv = {book};
-            std::cout << "info depth 0 score cp 15 pv " << move_to_uci(book) << std::endl;
+            write_uci_line("info depth 0 score cp 15 pv " + move_to_uci(book));
             return book;
         }
     }
@@ -1074,7 +1074,7 @@ Move Search::think(Position& pos, const SearchLimits& limits) {
             oss << " nps " << (nodes_ * 1000ULL / static_cast<std::uint64_t>(info_.time_ms));
         oss << " pv";
         for (Move m : info_.pv) oss << ' ' << move_to_uci(m);
-        std::cout << oss.str() << std::endl;
+        write_uci_line(oss.str());
 
         if (limits.depth > 0 && depth >= limits.depth) break;
         if (soft_expired() && depth >= 4) break;

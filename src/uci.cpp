@@ -3,6 +3,7 @@
 #include "eval.hpp"
 #include "movegen.hpp"
 #include "nnue.hpp"
+#include "uci_output.hpp"
 
 #include <iostream>
 #include <sstream>
@@ -103,6 +104,12 @@ void Uci::handle_line(const std::string& line) {
                 break;
             }
         }
+        // Readiness is independent of search completion. Wait before replacing
+        // resources the active worker could still be using.
+        if (name == "Hash" || name == "UseNNUE" || name == "EvalFile") {
+            stop_.store(true);
+            join_search();
+        }
         if (name == "Hash") {
             try {
                 const int mb = std::stoi(value);
@@ -122,18 +129,18 @@ void Uci::handle_line(const std::string& line) {
 }
 
 void Uci::cmd_uci() {
-    std::cout << "id name NetMate\n";
-    std::cout << "id author Anthony Lapsley\n";
-    std::cout << "option name Hash type spin default 64 min 1 max 16384\n";
-    std::cout << "option name OwnBook type check default true\n";
-    std::cout << "option name UseNNUE type check default true\n";
-    std::cout << "option name EvalFile type string default nets/ce-chess768.bin\n";
-    std::cout << "uciok" << std::endl;
+    write_uci_line("id name NetMate\n"
+                   "id author Anthony Lapsley\n"
+                   "option name Hash type spin default 64 min 1 max 16384\n"
+                   "option name OwnBook type check default true\n"
+                   "option name UseNNUE type check default true\n"
+                   "option name EvalFile type string default nets/ce-chess768.bin\n"
+                   "uciok");
 }
 
 void Uci::cmd_isready() {
-    join_search();
-    std::cout << "readyok" << std::endl;
+    // Readiness is a ping. Waiting for the worker here would block the next stop.
+    write_uci_line("readyok");
 }
 
 void Uci::cmd_ucinewgame() {
@@ -217,7 +224,7 @@ void Uci::cmd_go(const std::string& args) {
             generate_moves(root, ml);
             if (ml.size() > 0) best = ml[0];
         }
-        std::cout << "bestmove " << move_to_uci(best) << std::endl;
+        write_uci_line("bestmove " + move_to_uci(best));
     });
 }
 
@@ -229,8 +236,8 @@ void Uci::cmd_eval() {
     join_search();
     const int score = evaluate(pos_);
     const int stm = (pos_.side_to_move() == WHITE) ? score : -score;
-    std::cout << "info string eval cp " << score << " stm cp " << stm
-              << (nnue::is_loaded() ? " nnue" : " hce") << std::endl;
+    write_uci_line("info string eval cp " + std::to_string(score) + " stm cp " +
+                   std::to_string(stm) + (nnue::is_loaded() ? " nnue" : " hce"));
 }
 
 void Uci::cmd_quit() {

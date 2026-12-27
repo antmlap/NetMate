@@ -35,7 +35,7 @@ python -m pip install chess
 make test
 ```
 
-Builds the engine and runs perft, a UCI opening book toggle test, and the tactics gate at 500 ms. Use `make test TEST_WORKERS=2` to limit parallel engines.
+Builds the engine and runs perft, UCI checks for readiness during search, cancellation and the opening book, and the tactics gate at 500 ms. Use `make test TEST_WORKERS=2` to limit parallel engines.
 
 ---
 
