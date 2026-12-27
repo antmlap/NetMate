@@ -935,7 +935,7 @@ Move Search::think(Position& pos, const SearchLimits& limits) {
     start_ms_ = now_ms();
     allocate_time(pos, limits);
 
-    {
+    if (limits.use_book) {
         Move book = probe_book(pos);
         if (!book.is_null()) {
             info_.depth = 0;

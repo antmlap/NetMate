@@ -26,7 +26,7 @@ If port 8765 is busy, run `PORT=8766 make web` and open [http://127.0.0.1:8766](
 | **ML** | Quantized neural network position evaluator (int16 weights, CPU inference) |
 | **Search** | Alpha-beta game-tree search with caching, pruning, and quiescence |
 | **Protocol** | UCI (works with standard chess GUIs) |
-| **Measured** | **~58–60%** vs Stockfish **Elo 2000** @ 400–500 ms/move · tactics **20/20** |
+| **Measured** | **~58–60%** vs Stockfish **Elo 2000** @ 400–500 ms/move · tactics **19/20** with book disabled |
 | **License** | [MIT](LICENSE) |
 
 ## Engineering highlights
@@ -70,7 +70,7 @@ To start the engine directly from the repository root, run `make engine && ./net
 make engine              # → ./netmate  (-O3 -DNDEBUG -march=native)
 make PORTABLE=1 engine   # portable (-O2, no -march=native)
 make stub                # → ./perft_stub
-make test                # build + tactics gate
+make test                # build + perft, opening-book control and tactics
 ```
 
 ### Run (UCI)
@@ -94,6 +94,7 @@ Point any UCI GUI at `./netmate`. Keep `nets/ce-chess768.bin` discoverable from 
 | Option | Default | Meaning |
 |--------|---------|---------|
 | `Hash` | 64 MB | Transposition table (1–16384 MB) |
+| `OwnBook` | `true` | Use the built-in opening book when available |
 | `UseNNUE` | `true` | Neural leaf eval when weights load |
 | `EvalFile` | `nets/ce-chess768.bin` | Quantized Chess768 weight file |
 
@@ -115,16 +116,19 @@ Helpers: `eval` / `d` → static score tagged `nnue` or `hce`.
 
 ## Evaluation (reproducible)
 
-Harness: 6 parallel games, 256 MB hash per engine process:
+The Stockfish runs used six parallel games and 256 MB of hash per engine process. The tactics check used two workers and 128 MB per worker.
 
 | Opponent | Time control | Score |
 |----------|--------------|-------|
 | Stockfish UCI Elo **2000** | 400 ms/move | **~58%** (14.0/24) |
 | Stockfish UCI Elo **2000** | 500 ms/move | **~60%** (14.5/24) |
-| Internal tactics suite | 500 ms/position | **20/20** |
+| Tactics, opening book disabled | 500 ms/position | **19/20** |
+| Tactics, opening book enabled | 500 ms/position | **20/20** |
+
+The opening book supplied three moves without search. The default tactics check disables it and counts a timeout before completing depth one as a miss. Add `--with-book` to reproduce the original setup.
 
 ```bash
-python3 tests/bench_tactics.py --movetime 500 --workers 8 --hash 128
+python3 tests/bench_tactics.py --movetime 500 --workers 2 --hash 128
 python3 tests/match_sf.py --games 24 --movetime 400 --elo 2000 --workers 6 --hash 256
 ```
 

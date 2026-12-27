@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 ENGINE = ROOT / "netmate"
 
 # (fen, accepted_uci_moves, id)
-# Every accepted move is legal and winning (mate or decisive material).
+# Include both tactical wins and positions with multiple reasonable moves.
 SUITE = [
     ("6k1/5ppp/8/8/8/8/5PPP/4R1K1 w - - 0 1", ["e1e8"], "Mate1a"),
     ("r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 4 4", ["h5f7"], "Scholars"),
@@ -43,21 +43,36 @@ SUITE = [
 ]
 
 
-def run_engine(fen: str, movetime: int, hash_mb: int = 128) -> str:
+def run_engine(fen: str, movetime: int, hash_mb: int = 128, with_book: bool = False) -> str:
     cmd = (
-        f"uci\nsetoption name Hash value {hash_mb}\nisready\n"
-        f"ucinewgame\nposition fen {fen}\ngo movetime {movetime}\n"
+        f"uci\nsetoption name Hash value {hash_mb}\n"
+        f"setoption name OwnBook value {str(with_book).lower()}\nisready\n"
+        f"ucinewgame\nposition fen {fen}\neval\ngo movetime {movetime}\n"
     )
     p = subprocess.run(
         [str(ENGINE)],
+        cwd=ROOT,
+        check=True,
         input=cmd,
         text=True,
         capture_output=True,
         timeout=max(5, movetime // 1000 + 5),
     )
-    out = p.stdout + p.stderr
-    m = re.findall(r"bestmove\s+(\S+)", out)
-    return m[-1] if m else ""
+    return scored_move(p.stdout, with_book)
+
+
+def scored_move(out: str, with_book: bool) -> str:
+    if not re.search(r"^info string eval .* nnue$", out, re.MULTILINE):
+        raise RuntimeError("Tactics require the bundled NNUE weights")
+    if not with_book and re.search(r"^info depth 0 ", out, re.MULTILINE):
+        raise RuntimeError("Unexpected book response. Rebuild NetMate before testing.")
+    moves = re.findall(r"^bestmove (\S+)", out, re.MULTILINE)
+    if len(moves) != 1:
+        raise RuntimeError("Expected one UCI bestmove response")
+    # The engine can return a fallback move before completing its first search depth.
+    if not re.search(r"^info depth \d+ ", out, re.MULTILINE):
+        return "(timeout)"
+    return moves[0]
 
 
 def main() -> int:
@@ -65,6 +80,7 @@ def main() -> int:
     ap.add_argument("--movetime", type=int, default=500)
     ap.add_argument("--workers", type=int, default=min(8, os.cpu_count() or 4))
     ap.add_argument("--hash", type=int, default=128, help="Hash MB per tactics worker")
+    ap.add_argument("--with-book", action="store_true", help="Allow book moves as in the original suite")
     args = ap.parse_args()
 
     if not ENGINE.exists():
@@ -76,7 +92,7 @@ def main() -> int:
 
     def job(item: tuple[str, list[str], str]):
         fen, answers, name = item
-        bm = run_engine(fen, args.movetime, args.hash)
+        bm = run_engine(fen, args.movetime, args.hash, args.with_book)
         return name, bm, bm in answers, ",".join(answers)
 
     with ThreadPoolExecutor(max_workers=args.workers) as pool:
@@ -95,9 +111,10 @@ def main() -> int:
 
     n = len(SUITE)
     pct = 100.0 * hits / n
-    print(f"\nScore: {hits}/{n} ({pct:.1f}%) @ {args.movetime}ms ({args.workers} workers)")
+    print("Opening book:", "enabled" if args.with_book else "disabled")
+    print(f"Score: {hits}/{n} ({pct:.1f}%) @ {args.movetime}ms ({args.workers} workers)")
     if pct >= 85:
-        print("Strength gate: PASS (≈2000-class tactics)")
+        print("Strength gate: PASS")
         return 0
     if pct >= 70:
         print("Strength gate: MARGINAL")

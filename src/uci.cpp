@@ -109,6 +109,8 @@ void Uci::handle_line(const std::string& line) {
                 if (mb >= 1 && mb <= 16384) tt_.resize(static_cast<std::size_t>(mb));
             } catch (...) {
             }
+        } else if (name == "OwnBook") {
+            own_book_ = (value == "true" || value == "1");
         } else if (name == "UseNNUE") {
             use_nnue_ = (value == "true" || value == "1");
             try_autoload_nnue();
@@ -123,6 +125,7 @@ void Uci::cmd_uci() {
     std::cout << "id name NetMate\n";
     std::cout << "id author Anthony Lapsley\n";
     std::cout << "option name Hash type spin default 64 min 1 max 16384\n";
+    std::cout << "option name OwnBook type check default true\n";
     std::cout << "option name UseNNUE type check default true\n";
     std::cout << "option name EvalFile type string default nets/ce-chess768.bin\n";
     std::cout << "uciok" << std::endl;
@@ -177,6 +180,7 @@ void Uci::cmd_go(const std::string& args) {
     join_search();
     stop_.store(false);
     SearchLimits limits;
+    limits.use_book = own_book_;
     auto tokens = split(args);
 
     for (std::size_t i = 0; i < tokens.size(); ++i) {

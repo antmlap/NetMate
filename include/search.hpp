@@ -24,6 +24,7 @@ struct SearchLimits {
     std::int64_t binc = 0;
     std::int64_t nodes = 0;
     bool infinite = false;
+    bool use_book = true;
 };
 
 struct SearchInfo {

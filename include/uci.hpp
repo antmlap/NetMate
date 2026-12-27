@@ -37,6 +37,7 @@ private:
     std::thread search_thread_;
     bool quit_ = false;
     bool use_nnue_ = true;
+    bool own_book_ = true;
     std::string eval_file_ = "nets/ce-chess768.bin";
 };
 

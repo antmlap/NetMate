@@ -21,8 +21,11 @@ engine: $(ENGINE_SRCS)
 stub: $(STUB_SRCS)
 	$(CXX) $(CXXFLAGS) -o perft_stub $(STUB_SRCS)
 
-test: engine
-	python3 tests/bench_tactics.py --movetime 500 --workers 8 --hash 128
+TEST_WORKERS ?= 8
+test: engine stub
+	./perft_stub
+	python3 tests/test_ownbook.py
+	python3 tests/bench_tactics.py --movetime 500 --workers $(TEST_WORKERS) --hash 128
 
 web: engine
 	cd "$(CURDIR)" && .venv/bin/python web/app.py

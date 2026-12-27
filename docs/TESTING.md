@@ -17,11 +17,12 @@ make engine                 # produces ./netmate
 
 Stockfish is resolved as `/usr/local/bin/stockfish` (Homebrew) or `stockfish` on `PATH`. Install via your package manager if missing.
 
-Python scripts use the stdlib only for tactics/matches (`bench_tactics.py`, `match_sf.py`, `compare_eval.py`). Diagnostic scripts that import `chess` need:
+Tactics and evaluation checks use the Python standard library. The match harness and diagnostic scripts also require `chess`. Activate the virtual environment before running them.
 
 ```bash
 python3 -m venv .venv
-.venv/bin/pip install chess
+source .venv/bin/activate
+python -m pip install chess
 # optional training:
 .venv/bin/pip install torch numpy
 ```
@@ -34,7 +35,7 @@ python3 -m venv .venv
 make test
 ```
 
-Builds the engine (if needed) and runs the tactics gate at 500 ms. Exit code `0` means pass (≥18/20 by default policy in the script; current builds aim for **20/20**).
+Builds the engine and runs perft, a UCI opening book toggle test, and the tactics gate at 500 ms. Use `make test TEST_WORKERS=2` to limit parallel engines.
 
 ---
 
@@ -51,7 +52,7 @@ Confirms attack tables and legality plumbing compile and run. Use this after tou
 
 ## 2. Tactics strength gate
 
-Curated mates and winning tactics. The engine must play an accepted best move within the time budget.
+The suite includes mates, tactics, and opening positions. The engine must play an accepted move within the time budget. The harness starts the engine from the repository root and checks that the NNUE weights loaded.
 
 ```bash
 python3 tests/bench_tactics.py --movetime 500 --workers 8 --hash 128
@@ -62,8 +63,9 @@ python3 tests/bench_tactics.py --movetime 500 --workers 8 --hash 128
 | `--movetime` | 500 | ms per position |
 | `--workers` | ≤8 | parallel engines (RAM ≈ workers × hash) |
 | `--hash` | 128 | MB TT per worker |
+| `--with-book` | off | Allow opening book replies for comparison with earlier runs |
 
-**Pass criterion:** high hit rate (project gate prints `PASS` around ~2000-class tactics; expect **≥18/20**, typically **20/20**).
+**Pass criterion** is 85% (17/20). The release target below is stricter. With the book disabled, the harness scores any move returned before finishing depth one as a miss (`(timeout)`). This regression check does not measure Elo.
 
 Suite source: `tests/bench_tactics.py` (`SUITE` list) and optional `tests/tactics.epd`.
 
@@ -72,8 +74,9 @@ Example output:
 ```
 OK   Mate1a           got=e1e8     want=e1e8
 …
-Score: 20/20 (100.0%) @ 500ms (8 workers)
-Strength gate: PASS (≈2000-class tactics)
+Opening book: disabled
+Score: 19/20 (95.0%) @ 500ms (2 workers)
+Strength gate: PASS
 ```
 
 ---
