@@ -2,6 +2,24 @@
 
 **NetMate** is a **C++17** chess engine that scores positions with a **quantized neural network** inside a high-performance search loop. Built end-to-end for systems and ML-adjacent work: bitboards, adversarial search, on-CPU neural inference, and automated strength testing against Stockfish.
 
+## Play in the browser
+
+NetMate runs on your machine. On macOS or Linux, install Git, a C++17 compiler with pthread support, `make`, and Python 3 with `venv` and `pip`. The board loads scripts and piece images from the web.
+
+```bash
+git clone https://github.com/antmlap/NetMate.git
+cd NetMate
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+make web
+```
+
+Open [http://127.0.0.1:8765](http://127.0.0.1:8765) and drag a white piece to make the first move. To play Black, choose **Black** under **You play** and click **New game**. Press `Ctrl+C` in the terminal to stop the server.
+
+If port 8765 is busy, run `PORT=8766 make web` and open [http://127.0.0.1:8766](http://127.0.0.1:8766).
+
+## Engine at a glance
+
 | | |
 |---|---|
 | **Language** | C++17 (native binary, no Python in the hot path) |
@@ -10,12 +28,6 @@
 | **Protocol** | UCI (works with standard chess GUIs) |
 | **Measured** | **~58–60%** vs Stockfish **Elo 2000** @ 400–500 ms/move · tactics **20/20** |
 | **License** | [MIT](LICENSE) |
-
-```bash
-make engine && ./netmate
-```
-
----
 
 ## Engineering highlights
 
@@ -44,11 +56,13 @@ Default network weights ship from an MIT-licensed Chess768 / NNUE checkpoint (se
 
 ## Quick start
 
+To start the engine directly from the repository root, run `make engine && ./netmate`.
+
 ### Requirements
 
 - C++17 compiler (`clang++` or `g++`), `make`, pthread
 - Strength tests: [Stockfish](https://stockfishchess.org/) on `PATH` or `/usr/local/bin/stockfish`
-- Web UI / training extras: `python3 -m venv .venv && .venv/bin/pip install -r requirements.txt` (`torch` optional for training)
+- For the [local board](#play-in-the-browser), install the Python dependencies above. Training experiments also require PyTorch.
 
 ### Build
 
@@ -57,7 +71,6 @@ make engine              # → ./netmate  (-O3 -DNDEBUG -march=native)
 make PORTABLE=1 engine   # portable (-O2, no -march=native)
 make stub                # → ./perft_stub
 make test                # build + tactics gate
-make web                 # localhost play UI → http://127.0.0.1:8765
 ```
 
 ### Run (UCI)
@@ -75,13 +88,6 @@ go movetime 1000
 ```
 
 Point any UCI GUI at `./netmate`. Keep `nets/ce-chess768.bin` discoverable from the working directory, or set `EvalFile` to an absolute path.
-
-### Play in the browser
-
-```bash
-make web
-# open http://127.0.0.1:8765
-```
 
 ### UCI options
 
@@ -123,12 +129,6 @@ python3 tests/match_sf.py --games 24 --movetime 400 --elo 2000 --workers 6 --has
 ```
 
 Results depend on CPU, Stockfish build, and variance; treat published figures as a calibrated baseline.
-
----
-
-## Resume / portfolio blurb
-
-Built **NetMate**, a C++ chess engine that evaluates positions with a **quantized neural network** inside a high-performance game-tree search. Combined classical algorithms (alpha-beta search, caching, pruning) with on-CPU neural network inference, and validated strength with automated matches against Stockfish (~58–60% at Elo 2000, 400–500 ms/move) plus a tactics regression suite.
 
 ---
 
